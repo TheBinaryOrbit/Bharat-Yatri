@@ -259,7 +259,8 @@ export class DriverController {
   };
 
   // POST /api/v3/drivers/onboard/licence  (protected — driver only) — step 2 of 3
-  // multipart/form-data: dlNumber + dlFrontImage, dlBackImage
+  // multipart/form-data: dlNumber, address (+ optional dlFrontImage, dlBackImage)
+  // The licence photos are no longer asked for at sign-up; older app builds may still send them.
   saveLicenceDetails = async (req, res) => {
     const driver = req.user;
     const files = req.files || {};
@@ -275,12 +276,6 @@ export class DriverController {
 
     const errors = [];
     if (!dlNumber) errors.push({ field: 'dlNumber', message: 'Driving licence number is required' });
-    if (!files.dlFrontImage?.[0] && !driver.dlDetails?.dlFrontImageUrl) {
-      errors.push({ field: 'dlFrontImage', message: 'Driving licence front image is required' });
-    }
-    if (!files.dlBackImage?.[0] && !driver.dlDetails?.dlBackImageUrl) {
-      errors.push({ field: 'dlBackImage', message: 'Driving licence back image is required' });
-    }
     if (errors.length) {
       logDriverActivity(req, driver._id, 'onboarding.licence_failed', { meta: { errors } });
       return res.status(400).json({ message: 'Invalid driving licence details', errors });

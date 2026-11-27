@@ -74,9 +74,8 @@ export const missingKycDocuments = (d) => {
     if (!d.manualKyc?.aadhaarFrontImageUrl) missing.push({ key: 'aadhaarFront', label: 'Aadhaar front photo' });
     if (!d.manualKyc?.aadhaarBackImageUrl) missing.push({ key: 'aadhaarBack', label: 'Aadhaar back photo' });
   }
+  // Licence photos are no longer collected at sign-up, so only the number counts as missing.
   if (!d.dlDetails?.dlNumber) missing.push({ key: 'dlNumber', label: 'Driving licence number' });
-  if (!d.dlDetails?.dlFrontImageUrl) missing.push({ key: 'dlFront', label: 'Driving licence front photo' });
-  if (!d.dlDetails?.dlBackImageUrl) missing.push({ key: 'dlBack', label: 'Driving licence back photo' });
   return missing;
 };
 

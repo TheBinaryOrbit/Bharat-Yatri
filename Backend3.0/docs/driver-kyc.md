@@ -81,7 +81,11 @@ server-to-server and can lag the redirect. Don't decide success from which URL w
 | `aadhaarFrontImage` | ✅ |
 | `aadhaarBackImage` | ✅ |
 
-jpeg / jpg / png / webp, max 5 MB each.
+Images: jpeg / jpg / png / webp, max 5 MB each.
+
+The sign-up assistant calls this straight after `POST /drivers/onboard/vehicle` succeeds (KYC
+is refused with `409` until onboarding is complete), then saves the UPI id with
+`POST /payment-details`.
 
 ```json
 { "message": "Aadhaar submitted. We will verify it shortly.", "kyc": { "status": "pending", "method": "manual", "...": "..." } }
