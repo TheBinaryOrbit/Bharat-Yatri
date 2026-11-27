@@ -1,6 +1,6 @@
 import {
   LayoutDashboard, Map, Flame, Zap, Route, Users, IdCard, ShieldCheck, Car, CarFront, FileText, SlidersHorizontal,
-  GalleryHorizontal, BarChart3, Download, UserCog, ScrollText,
+  GalleryHorizontal, BarChart3, Download, UserCog, ScrollText, BellRing,
 } from 'lucide-react';
 
 // Sidebar groups (admin.md §4, minus the standalone Bids / Reviews / Destinations / Payments pages:
@@ -29,6 +29,10 @@ export const NAV = [
       { to: '/kyc', label: 'KYC review', icon: ShieldCheck, perm: 'kyc.review', badge: 'pendingKyc' },
       { to: '/vehicles', label: 'Vehicles', icon: Car, perm: 'people.view' },
     ],
+  },
+  {
+    label: 'Engagement',
+    items: [{ to: '/notifications', label: 'Push notifications', icon: BellRing, perm: 'notifications.send' }],
   },
   {
     label: 'Configuration',

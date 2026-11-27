@@ -23,6 +23,7 @@ import {
   pageParams, readReason, sortParams, toId,
 } from './helpers.js';
 import { countBy } from './metrics.js';
+import { KYC_BULK_MAX } from '../../constants/admin.constants.js';
 
 const driverService = new DriverService();
 const liveService = new LiveService();
@@ -570,6 +571,68 @@ export class DriversController {
     });
     logDriverActivity(req, updated._id, 'admin.kyc_status', { meta: { from: current, to: status, reason } });
     return res.status(200).json({ message: `KYC set to ${status.replace('_', ' ')}`, kyc: kycProgress(updated), missingDocuments: missing });
+  });
+
+  // POST /admin/kyc/bulk-review  { ids: [...], decision: 'approve'|'reject', reason? }
+  // The queue's "select several, approve them all" action. Each driver goes through exactly the
+  // same one-shot rule as /kyc/:id/review — only a pending manual request moves — so a case another
+  // admin decided a moment ago is reported back as skipped instead of being overwritten. Every
+  // driver that moves gets their own push, audit row and activity entry.
+  kycBulkReview = handle('review KYC in bulk', async (req, res) => {
+    const { decision } = req.body || {};
+    const errors = [];
+    const ids = [...new Set(Array.isArray(req.body?.ids) ? req.body.ids.map(String) : [])];
+    if (!['approve', 'reject'].includes(decision)) errors.push({ field: 'decision', message: "Decision must be 'approve' or 'reject'" });
+    if (!ids.length) errors.push({ field: 'ids', message: 'Select at least one driver' });
+    if (ids.length > KYC_BULK_MAX) errors.push({ field: 'ids', message: `Select at most ${KYC_BULK_MAX} drivers at once` });
+    if (ids.some((id) => !isId(id))) errors.push({ field: 'ids', message: 'Invalid driver id in the selection' });
+    const reason = readReason(req.body, errors, { required: decision === 'reject' });
+    if (errors.length) return badRequest(res, errors);
+
+    const approved = decision === 'approve';
+    const results = await Promise.all(
+      ids.map(async (id) => {
+        const driver = await driverService.reviewPendingManualKyc(id, {
+          kycStatus: approved ? 'verified' : 'rejected',
+          isKycCompleted: approved,
+          kycFailedReason: approved ? '' : reason,
+          'manualKyc.reviewedAt': new Date(),
+        });
+        if (!driver) {
+          const exists = await Driver.findById(id).select('name kycStatus kycMethod').lean();
+          return {
+            id,
+            ok: false,
+            name: exists?.name || '',
+            reason: !exists ? 'Driver not found' : `Not waiting for manual review (now ${exists.kycStatus || 'not started'})`,
+          };
+        }
+
+        if (approved) notifyDriver(driver._id, 'kyc:verified', {});
+        else notifyDriver(driver._id, 'kyc:rejected', { reason });
+
+        await recordAudit(req, {
+          action: approved ? 'kyc.approve' : 'kyc.reject',
+          entity: 'driver',
+          entityId: driver._id,
+          before: { kycStatus: 'pending' },
+          after: { kycStatus: driver.kycStatus, bulk: true },
+          reason,
+        });
+        logDriverActivity(req, driver._id, approved ? 'admin.kyc_approved' : 'admin.kyc_rejected', { meta: { bulk: true, ...(reason && { reason }) } });
+        return { id, ok: true, name: driver.name || '' };
+      })
+    );
+
+    const done = results.filter((r) => r.ok);
+    const skipped = results.filter((r) => !r.ok);
+    const verb = approved ? 'approved' : 'rejected';
+    return res.status(200).json({
+      message: `${done.length} KYC request${done.length === 1 ? '' : 's'} ${verb}${skipped.length ? ` · ${skipped.length} skipped` : ''}`,
+      [verb]: done.length,
+      done: done.map(({ id, name }) => ({ id, name })),
+      skipped,
+    });
   });
 
   // PATCH /admin/kyc/:id/review  { decision: 'approve'|'reject', reason }

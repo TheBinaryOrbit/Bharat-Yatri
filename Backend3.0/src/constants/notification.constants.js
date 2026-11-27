@@ -45,6 +45,9 @@ export const NOTIFICATION_TYPES = {
   OUTSTATION_REMINDER: 'outstation.reminder',
   KYC_VERIFIED: 'kyc.verified',
   KYC_REJECTED: 'kyc.rejected',
+
+  // --- Admin: a message an admin wrote and sent from the portal ------------------------------
+  ADMIN_BROADCAST: 'admin.broadcast',
 };
 
 // Where a tap should land. Deliberately coarse: the app owns its own routing, and this is a hint
@@ -58,6 +61,7 @@ export const NOTIFICATION_SCREENS = {
   USER_RIDE_BIDS: 'user_ride_bids', // the bids arriving on a ride the rider booked
   USER_ACTIVE_RIDE: 'user_active_ride',
   USER_RIDE_HISTORY: 'user_ride_history',
+  HOME: 'home', // an admin broadcast with no particular destination
 };
 
 // Which account collection a recipient id belongs to. Chosen at the call site, never guessed:

@@ -26,6 +26,7 @@ const InstallReferrers = lazy(() => import('./pages/InstallReferrers.jsx'));
 const AdminUsers = lazy(() => import('./pages/AdminUsers.jsx'));
 const AuditLog = lazy(() => import('./pages/AuditLog.jsx'));
 const ChangePassword = lazy(() => import('./pages/ChangePassword.jsx'));
+const Notifications = lazy(() => import('./pages/Notifications.jsx'));
 const NotFound = lazy(() => import('./pages/NotFound.jsx'));
 
 const guard = (perm, el) => <RequirePerm perm={perm}>{el}</RequirePerm>;
@@ -48,6 +49,7 @@ export default function App() {
         <Route path="drivers/:id" element={guard('people.view', <DriverDetail />)} />
         <Route path="kyc" element={guard('kyc.review', <KycQueue />)} />
         <Route path="kyc/:id" element={guard('kyc.review', <KycReview />)} />
+        <Route path="notifications" element={guard('notifications.send', <Notifications />)} />
         <Route path="vehicles" element={guard('people.view', <Vehicles />)} />
         <Route path="vehicles/:id" element={guard('people.view', <VehicleDetail />)} />
         <Route path="vehicle-types" element={guard('pricing.edit', <VehicleTypes />)} />

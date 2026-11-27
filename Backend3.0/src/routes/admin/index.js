@@ -13,6 +13,7 @@ import { RidesController } from '../../controllers/admin/rides.controller.js';
 import { ContentController } from '../../controllers/admin/content.controller.js';
 import { ReportsController } from '../../controllers/admin/reports.controller.js';
 import { NotesController } from '../../controllers/admin/notes.controller.js';
+import { NotificationsController } from '../../controllers/admin/notifications.controller.js';
 import { InstallReferrerController } from '../../controllers/installReferrer.controller.js';
 
 // Everything the admin portal calls, under /api/v3/admin. Each route carries its own permission;
@@ -31,6 +32,7 @@ const outstationRides = new RidesController('outstation');
 const content = new ContentController();
 const reports = new ReportsController();
 const notes = new NotesController();
+const broadcasts = new NotificationsController();
 const referrers = new InstallReferrerController();
 
 // --- Session: login is public, everything after this is signed in ---
@@ -72,6 +74,8 @@ router.get('/drivers/:id/activity', can('people.view'), drivers.activity);
 router.patch('/drivers/:id/block', can('people.block'), drivers.block);
 
 router.get('/kyc', can('kyc.review'), drivers.kycQueue);
+// Before /kyc/:id so 'bulk-review' is never read as an id.
+router.post('/kyc/bulk-review', can('kyc.review'), drivers.kycBulkReview);
 router.get('/kyc/:id', can('kyc.review'), drivers.kycCaseDetail);
 router.patch('/kyc/:id/review', can('kyc.review'), drivers.kycReview);
 router.patch('/kyc/:id/complete', can('kyc.review'), drivers.kycComplete);
@@ -96,6 +100,11 @@ router.delete('/app-content/:id', can('content.edit'), content.deleteContent);
 router.get('/settings', can('settings.edit'), content.listSettings);
 router.patch('/settings/:type', can('settings.edit'), content.updateSettings);
 router.post('/uploads/image', can('settings.edit', 'content.edit'), uploadAdminImage, content.uploadImage);
+
+// --- Custom push notifications ---
+router.get('/notifications', can('notifications.send'), broadcasts.list);
+router.post('/notifications/preview', can('notifications.send'), broadcasts.preview);
+router.post('/notifications/send', can('notifications.send'), broadcasts.send);
 
 // --- Reports & acquisition ---
 router.get('/reports/rides', can('reports.view'), reports.rides);

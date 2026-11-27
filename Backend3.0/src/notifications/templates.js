@@ -560,7 +560,29 @@ export const NOTIFICATION_TEMPLATES = {
       },
     }),
   },
+
+  // ===========================================================================================
+  // Admin
+  // ===========================================================================================
+  // Written by an admin in the portal and sent as-is. Both audiences share one shape; the copy is
+  // whatever was typed, and `broadcastId` ties the push back to its row in the send history.
+  'admin:broadcast': {
+    driver: (payload) => broadcast(payload),
+    user: (payload) => broadcast(payload),
+  },
 };
+
+function broadcast(payload) {
+  return {
+    type: NOTIFICATION_TYPES.ADMIN_BROADCAST,
+    title: payload.title,
+    body: payload.body,
+    data: {
+      broadcastId: payload.broadcastId,
+      screen: payload.screen || NOTIFICATION_SCREENS.HOME,
+    },
+  };
+}
 
 // event + audience → the message, or null when this combination is deliberately socket-only.
 //

@@ -13,6 +13,7 @@ export const ADMIN_PERMISSIONS = [
   'people.block', // block / unblock customers and drivers
   'pii.view', // full phone numbers, Aadhaar, UPI; masked otherwise
   'kyc.review',
+  'notifications.send', // custom push notifications to drivers and customers
   'reviews.moderate',
   'pricing.edit', // vehicle types and fares
   'content.edit', // app content pages
@@ -33,7 +34,7 @@ export const ADMIN_ROLES = {
     label: 'Operations Admin',
     permissions: [
       'dashboard.view', 'live.view', 'rides.view', 'people.view', 'people.block', 'pii.view',
-      'reviews.moderate', 'reports.view', 'notes.write',
+      'reviews.moderate', 'reports.view', 'notes.write', 'notifications.send',
     ],
   },
   kyc_reviewer: {
@@ -70,6 +71,17 @@ export const ADMIN_LOGIN_MAX_FAILURES = 8;
 export const ADMIN_LOGIN_WINDOW_SECONDS = 15 * 60;
 
 export const ADMIN_MIN_PASSWORD_LENGTH = 10;
+
+// Custom push notifications. Android shows ~65 characters of a title and the lock screen cuts
+// a body well before 240, so longer copy is refused rather than silently truncated on the phone.
+export const BROADCAST_AUDIENCES = ['driver', 'user'];
+export const BROADCAST_TARGETS = ['all', 'segment', 'phones'];
+export const BROADCAST_TITLE_MAX = 65;
+export const BROADCAST_BODY_MAX = 240;
+export const BROADCAST_MAX_PHONES = 500;
+
+// Bulk KYC decisions: one click, at most this many drivers.
+export const KYC_BULK_MAX = 100;
 
 export const NOTE_ENTITIES = ['user', 'driver', 'vehicle', 'quickride', 'outstation'];
 

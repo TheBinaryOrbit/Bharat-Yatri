@@ -8,6 +8,7 @@ import { Badge, Card, DateRange, ErrorNote, ExportButton, Input, KeyValues, Moda
 const ENTITIES = [
   ['driver', 'Driver'],
   ['user', 'Customer'],
+  ['broadcast', 'Push notification'],
   ['vehicle', 'Vehicle'],
   ['vehicleType', 'Vehicle type'],
   ['setting', 'App settings'],
