@@ -10,6 +10,7 @@ export const ADMIN_PERMISSIONS = [
   'rides.view',
   'people.view', // customers, drivers, vehicles
   'people.edit', // edit customer profile fields
+  'drivers.onboard', // create driver accounts, fill onboarding steps, upload driver documents
   'people.block', // block / unblock customers and drivers
   'pii.view', // full phone numbers, Aadhaar, UPI; masked otherwise
   'kyc.review',
@@ -34,7 +35,7 @@ export const ADMIN_ROLES = {
     label: 'Operations Admin',
     permissions: [
       'dashboard.view', 'live.view', 'rides.view', 'people.view', 'people.block', 'pii.view',
-      'reviews.moderate', 'reports.view', 'notes.write', 'notifications.send',
+      'reviews.moderate', 'reports.view', 'notes.write', 'notifications.send', 'drivers.onboard',
     ],
   },
   kyc_reviewer: {
@@ -43,7 +44,7 @@ export const ADMIN_ROLES = {
   },
   support: {
     label: 'Customer Support',
-    permissions: ['dashboard.view', 'rides.view', 'people.view', 'people.edit', 'pii.view', 'notes.write'],
+    permissions: ['dashboard.view', 'rides.view', 'people.view', 'people.edit', 'drivers.onboard', 'pii.view', 'notes.write'],
   },
   finance: {
     label: 'Finance Admin',

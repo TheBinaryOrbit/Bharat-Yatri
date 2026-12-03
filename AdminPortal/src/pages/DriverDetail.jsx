@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
-import { Pencil, Radio, Trash2, Wallet } from 'lucide-react';
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
+import { ClipboardList, Pencil, Plus, Radio, Trash2, Wallet } from 'lucide-react';
 import { api } from '../lib/api.js';
 import { useApi } from '../lib/hooks.js';
 import { useAuth } from '../lib/auth.jsx';
@@ -12,6 +12,8 @@ import {
 import { ChangeKycStatus } from '../components/people/ChangeKycStatus.jsx';
 import { EditDriverProfile } from '../components/people/EditDriverProfile.jsx';
 import { DriverActivity } from '../components/people/DriverActivity.jsx';
+import { DriverDocuments } from '../components/people/DriverDocuments.jsx';
+import { OnboardDriver } from '../components/people/OnboardDriver.jsx';
 import { AccountStatus, BackLink, BlockAction, BlockedBanner, InsuranceBadge, RideHistory, RideLink } from '../components/people/shared.jsx';
 
 function LiveChip({ live }) {
@@ -186,6 +188,7 @@ const TABS = [
   { value: 'profile', label: 'Profile' },
   { value: 'activity', label: 'Activity' },
   { value: 'kyc', label: 'Licence & KYC' },
+  { value: 'documents', label: 'Documents' },
   { value: 'vehicle', label: 'Vehicle' },
   { value: 'reviews', label: 'Reviews' },
   { value: 'rides', label: 'Rides' },
@@ -198,7 +201,12 @@ export default function DriverDetail() {
   const { can } = useAuth();
   const [tab, setTab] = useState('profile');
   const [editing, setEditing] = useState(false);
+  const location = useLocation();
+  const navigate = useNavigate();
+  // Arriving from "Add driver" opens the wizard straight away.
+  const [onboardStep, setOnboardStep] = useState(location.state?.onboard ? 'auto' : null);
   const { data, error, loading, reload } = useApi(`/drivers/${id}`);
+  const { data: types } = useApi('/vehicle-types');
 
   if (loading && !data) return <Spinner />;
   if (error) return <ErrorNote error={error} />;
@@ -231,6 +239,11 @@ export default function DriverDetail() {
         }
         action={
           <>
+          {can('drivers.onboard') && (
+            <Button variant={onboarding.isComplete ? 'secondary' : 'primary'} onClick={() => setOnboardStep('auto')}>
+              <ClipboardList size={14} /> {onboarding.isComplete ? 'Onboarding details' : 'Continue onboarding'}
+            </Button>
+          )}
           {can('people.edit') && (
             <Button variant="secondary" onClick={() => setEditing(true)}>
               <Pencil size={14} /> Edit profile
@@ -254,6 +267,20 @@ export default function DriverDetail() {
         }
       />
       <EditDriverProfile open={editing} onClose={() => setEditing(false)} driver={d} onSaved={reload} />
+      {can('drivers.onboard') && (
+        <OnboardDriver
+          open={Boolean(onboardStep)}
+          onClose={() => {
+            setOnboardStep(null);
+            if (location.state?.onboard) navigate(location.pathname, { replace: true });
+          }}
+          driver={d}
+          vehicle={v}
+          vehicleTypes={types?.data || []}
+          initialStep={onboardStep === 'auto' ? null : onboardStep}
+          onSaved={() => reload()}
+        />
+      )}
       {d.isBlocked && <BlockedBanner reason={d.blockedReason} at={d.blockedAt} who="driver" />}
 
       <div className="mb-5 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
@@ -371,10 +398,10 @@ export default function DriverDetail() {
               {kyc.aadhaarName && d.name && kyc.aadhaarName.trim().toLowerCase() !== d.name.trim().toLowerCase() && (
                 <InfoNote>The name on the Aadhaar differs from the name the driver typed. Check they are the same person.</InfoNote>
               )}
-              {kyc.method === 'manual' && (
+              {(kyc.method === 'manual' || d.manualKyc?.aadhaarFrontImageUrl || d.manualKyc?.aadhaarBackImageUrl) && (
                 <div className="grid grid-cols-2 gap-3">
-                  <DocThumb label="Aadhaar front" src={kyc.manual?.aadhaarFrontImageUrl} />
-                  <DocThumb label="Aadhaar back" src={kyc.manual?.aadhaarBackImageUrl} />
+                  <DocThumb label="Aadhaar front" src={d.manualKyc?.aadhaarFrontImageUrl} />
+                  <DocThumb label="Aadhaar back" src={d.manualKyc?.aadhaarBackImageUrl} />
                 </div>
               )}
             </CardBody>
@@ -396,7 +423,20 @@ export default function DriverDetail() {
         (v ? (
           <div className="grid gap-5 lg:grid-cols-2">
             <Card>
-              <CardHead eyebrow="Vehicle" title={v.vehicleNumber} action={<Link to={`/vehicles/${v._id}`} className="text-xs text-brand hover:text-brand-deep">Open vehicle</Link>} />
+              <CardHead
+                eyebrow="Vehicle"
+                title={v.vehicleNumber}
+                action={
+                  <>
+                    {can('drivers.onboard') && (
+                      <Button variant="ghost" size="sm" onClick={() => setOnboardStep('vehicle')}>
+                        <Pencil size={13} /> Edit
+                      </Button>
+                    )}
+                    <Link to={`/vehicles/${v._id}`} className="text-xs text-brand hover:text-brand-deep">Open vehicle</Link>
+                  </>
+                }
+              />
               <CardBody>
                 <KeyValues
                   items={[
@@ -425,9 +465,20 @@ export default function DriverDetail() {
           </div>
         ) : (
           <Card>
-            <div className="py-14"><EmptyState title="No vehicle registered" hint="The driver has not finished the vehicle step of onboarding." /></div>
+            <div className="py-14">
+              <EmptyState title="No vehicle registered" hint="The driver has not finished the vehicle step of onboarding." />
+              {can('drivers.onboard') && (
+                <div className="mt-3 flex justify-center">
+                  <Button size="sm" onClick={() => setOnboardStep('vehicle')}><Plus size={13} /> Add vehicle</Button>
+                </div>
+              )}
+            </div>
           </Card>
         ))}
+
+      {tab === 'documents' && (
+        <DriverDocuments driver={d} vehicle={v} canEdit={can('drivers.onboard')} onChanged={reload} onAddVehicle={() => setOnboardStep('vehicle')} />
+      )}
 
       {tab === 'activity' && <DriverActivity driverId={d._id} driverName={d.name} />}
 

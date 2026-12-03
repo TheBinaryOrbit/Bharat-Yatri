@@ -44,6 +44,19 @@ const manualKycSchema = new mongoose.Schema(
   { _id: false }
 );
 
+// Any further document an admin attaches to the driver (police verification, permit, badge…).
+// Images or PDFs; the fixed slots (DL, Aadhaar, RC) live on their own fields.
+const driverDocumentSchema = new mongoose.Schema(
+  {
+    label: { type: String, trim: true, required: true, maxlength: 80 },
+    url: { type: String, required: true },
+    mimeType: { type: String, default: '' },
+    uploadedAt: { type: Date, default: Date.now },
+    uploadedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'Admin', default: null },
+  },
+  { _id: true }
+);
+
 const driverSchema = new mongoose.Schema(
   {
     // Not required at the schema level: the account is created at OTP verification, before the
@@ -154,6 +167,10 @@ const driverSchema = new mongoose.Schema(
     kycDetails: {
       type: kycDetailsSchema,
       default: () => ({}),
+    },
+    documents: {
+      type: [driverDocumentSchema],
+      default: [],
     },
   },
   { timestamps: true }

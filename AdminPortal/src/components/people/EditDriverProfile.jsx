@@ -22,6 +22,7 @@ export function EditDriverProfile({ open, onClose, driver, onSaved }) {
       gender: driver.gender || '',
       address: driver.address || '',
       dlNumber: driver.dlDetails?.dlNumber || '',
+      aadharCardNumber: driver.aadharCardNumber || '',
     };
     setForm(start);
     setInitial(start);
@@ -85,6 +86,9 @@ export function EditDriverProfile({ open, onClose, driver, onSaved }) {
         </Field>
         <Field label="Driving licence number" error={fe.dlNumber}>
           <Input value={form.dlNumber || ''} onChange={(e) => setForm((f) => ({ ...f, dlNumber: e.target.value.toUpperCase() }))} error={fe.dlNumber} maxLength={20} />
+        </Field>
+        <Field label="Aadhaar number" hint="Optional" error={fe.aadharCardNumber}>
+          <Input value={form.aadharCardNumber || ''} onChange={(e) => setForm((f) => ({ ...f, aadharCardNumber: e.target.value.replace(/[^\d\s]/g, '') }))} error={fe.aadharCardNumber} inputMode="numeric" maxLength={14} />
         </Field>
         <Field label="Address" error={fe.address} className="sm:col-span-2">
           <Textarea value={form.address || ''} onChange={set('address')} error={fe.address} rows={2} maxLength={300} />

@@ -23,6 +23,7 @@ import {
   pageParams, readReason, sortParams, toId,
 } from './helpers.js';
 import { countBy } from './metrics.js';
+import { readPersonalFields, syncOnboarding } from './driverFields.js';
 import { KYC_BULK_MAX } from '../../constants/admin.constants.js';
 
 const driverService = new DriverService();
@@ -210,7 +211,7 @@ export class DriversController {
     });
   });
 
-  // PATCH /admin/drivers/:id  { name?, email?, dob?, gender?, address?, dlNumber? }
+  // PATCH /admin/drivers/:id  { name?, email?, dob?, gender?, address?, aadharCardNumber?, dlNumber? }
   // The phone number is the login and is not editable here; KYC fields have their own flow.
   update = handle('update driver', async (req, res) => {
     const { id } = req.params;
@@ -218,51 +219,8 @@ export class DriversController {
     const driver = await Driver.findById(id);
     if (!driver) return res.status(404).json({ message: 'Driver not found' });
 
-    const body = req.body || {};
     const errors = [];
-    const set = {};
-    const unset = {};
-
-    if (body.name !== undefined) {
-      const name = String(body.name).trim();
-      if (!name) errors.push({ field: 'name', message: 'Name is required' });
-      else if (name.length > 80) errors.push({ field: 'name', message: 'Keep the name under 80 characters' });
-      else set.name = name;
-    }
-    if (body.email !== undefined) {
-      const email = String(body.email ?? '').trim().toLowerCase();
-      if (!email) unset.email = 1;
-      else if (email.includes('•') || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) errors.push({ field: 'email', message: 'Enter a valid email' });
-      else if (await Driver.exists({ email, _id: { $ne: driver._id } })) errors.push({ field: 'email', message: 'Another driver already uses this email' });
-      else set.email = email;
-    }
-    if (body.dob !== undefined) {
-      if (!body.dob) unset.dob = 1;
-      else {
-        const dob = new Date(`${String(body.dob).slice(0, 10)}T00:00:00Z`);
-        const age = (Date.now() - dob.getTime()) / (365.25 * 86400000);
-        if (Number.isNaN(dob.getTime())) errors.push({ field: 'dob', message: 'Enter a real date' });
-        else if (age < 18 || age > 90) errors.push({ field: 'dob', message: 'Driver must be between 18 and 90 years old' });
-        else set.dob = dob;
-      }
-    }
-    if (body.gender !== undefined) {
-      if (!body.gender) unset.gender = 1;
-      else if (!['male', 'female', 'other'].includes(body.gender)) errors.push({ field: 'gender', message: 'Choose male, female or other' });
-      else set.gender = body.gender;
-    }
-    if (body.address !== undefined) {
-      const address = String(body.address ?? '').trim();
-      if (address.length > 300) errors.push({ field: 'address', message: 'Keep the address under 300 characters' });
-      else set.address = address;
-    }
-    if (body.dlNumber !== undefined) {
-      const dl = String(body.dlNumber ?? '').trim().toUpperCase();
-      if (!dl) unset['dlDetails.dlNumber'] = 1;
-      else if (!/^[A-Z0-9 -]{6,20}$/.test(dl)) errors.push({ field: 'dlNumber', message: 'Use 6–20 letters, numbers, spaces or dashes' });
-      else if (await Driver.exists({ 'dlDetails.dlNumber': dl, _id: { $ne: driver._id } })) errors.push({ field: 'dlNumber', message: 'Another driver already has this licence number' });
-      else set['dlDetails.dlNumber'] = dl;
-    }
+    const { set, unset } = await readPersonalFields(req.body || {}, driver._id, errors);
     if (errors.length) return badRequest(res, errors);
     if (!Object.keys(set).length && !Object.keys(unset).length) return res.status(400).json({ message: 'Nothing to change' });
 
@@ -272,9 +230,11 @@ export class DriversController {
       { ...(Object.keys(set).length && { $set: set }), ...(Object.keys(unset).length && { $unset: unset }) },
       { new: true, runValidators: true }
     ).select(DRIVER_HIDDEN).lean();
+    // Name, date of birth or DL number may be what an unfinished onboarding step was missing.
+    if (!updated.isProfileComplete) await syncOnboarding(driver._id);
 
-    const flat = (d) => ({ name: d.name, email: d.email, dob: d.dob, gender: d.gender, address: d.address, dlNumber: d.dlDetails?.dlNumber });
-    const diff = diffFields(flat(before), flat(updated), ['name', 'email', 'dob', 'gender', 'address', 'dlNumber']);
+    const flat = (d) => ({ name: d.name, email: d.email, dob: d.dob, gender: d.gender, address: d.address, aadharCardNumber: d.aadharCardNumber, dlNumber: d.dlDetails?.dlNumber });
+    const diff = diffFields(flat(before), flat(updated), ['name', 'email', 'dob', 'gender', 'address', 'aadharCardNumber', 'dlNumber']);
     await recordAudit(req, { action: 'driver.update', entity: 'driver', entityId: driver._id, ...diff });
     if (Object.keys(diff.after).length) logDriverActivity(req, driver._id, 'admin.profile_update', { fields: Object.keys(diff.after) });
     return res.status(200).json(maskPerson(req, updated));

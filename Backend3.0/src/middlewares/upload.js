@@ -149,5 +149,30 @@ export const uploadManualKyc = withImageCompression(upload.fields([
   { name: 'aadhaarBackImage', maxCount: 1 },
 ]));
 
+// Admin portal, driver onboarding and documents: every driver/vehicle document slot in one
+// uploader. Images everywhere; `otherDocument` (an extra labelled document) may also be a PDF.
+const ADMIN_DOC_IMAGE = /jpeg|jpg|png|webp/;
+const ADMIN_DOC_ANY = /jpeg|jpg|png|webp|pdf/;
+const adminDriverDocFilter = (req, file, cb) => {
+  const pattern = file.fieldname === 'otherDocument' ? ADMIN_DOC_ANY : ADMIN_DOC_IMAGE;
+  const label = file.fieldname === 'otherDocument' ? 'image or PDF' : 'image (jpeg, jpg, png, webp)';
+  return imageFilter(pattern, label)(req, file, cb);
+};
+export const uploadAdminDriverFiles = withImageCompression(multer({
+  storage,
+  fileFilter: adminDriverDocFilter,
+  limits: { fileSize: 5 * 1024 * 1024 },
+}).fields([
+  { name: 'profileImage', maxCount: 1 },
+  { name: 'dlFrontImage', maxCount: 1 },
+  { name: 'dlBackImage', maxCount: 1 },
+  { name: 'aadhaarFrontImage', maxCount: 1 },
+  { name: 'aadhaarBackImage', maxCount: 1 },
+  { name: 'rcFrontImage', maxCount: 1 },
+  { name: 'rcBackImage', maxCount: 1 },
+  { name: 'vehicleImages', maxCount: 3 },
+  { name: 'otherDocument', maxCount: 1 },
+]));
+
 // Admin portal: a single image (banners, editor images). Field name `image`.
 export const uploadAdminImage = withImageCompression(upload.single('image'));

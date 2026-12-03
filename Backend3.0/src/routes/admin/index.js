@@ -1,13 +1,14 @@
 import { Router } from 'express';
 import { adminProtect, can } from '../../middlewares/adminAuth.js';
 import { exportGate } from '../../middlewares/adminExport.js';
-import { uploadAdminImage, uploadVehicleTypeIcon } from '../../middlewares/upload.js';
+import { uploadAdminDriverFiles, uploadAdminImage, uploadVehicleTypeIcon } from '../../middlewares/upload.js';
 import { AdminAuthController } from '../../controllers/admin/adminAuth.controller.js';
 import { AdminUsersController } from '../../controllers/admin/adminUsers.controller.js';
 import { DashboardController } from '../../controllers/admin/dashboard.controller.js';
 import { LiveController } from '../../controllers/admin/live.controller.js';
 import { CustomersController } from '../../controllers/admin/customers.controller.js';
 import { DriversController } from '../../controllers/admin/drivers.controller.js';
+import { DriverOnboardingController } from '../../controllers/admin/driverOnboarding.controller.js';
 import { VehiclesController } from '../../controllers/admin/vehicles.controller.js';
 import { RidesController } from '../../controllers/admin/rides.controller.js';
 import { ContentController } from '../../controllers/admin/content.controller.js';
@@ -26,6 +27,7 @@ const dashboard = new DashboardController();
 const live = new LiveController();
 const customers = new CustomersController();
 const drivers = new DriversController();
+const driverOnboarding = new DriverOnboardingController();
 const vehicles = new VehiclesController();
 const quickRides = new RidesController('quickride');
 const outstationRides = new RidesController('outstation');
@@ -65,6 +67,11 @@ router.patch('/customers/:id', can('people.edit'), customers.update);
 router.patch('/customers/:id/block', can('people.block'), customers.block);
 
 router.get('/drivers', can('people.view'), drivers.list);
+// Admin onboarding: create the account, fill any step, upload any document at any time.
+router.post('/drivers', can('drivers.onboard'), uploadAdminDriverFiles, driverOnboarding.create);
+router.put('/drivers/:id/onboarding/:step', can('drivers.onboard'), uploadAdminDriverFiles, driverOnboarding.saveStep);
+router.post('/drivers/:id/documents', can('drivers.onboard'), uploadAdminDriverFiles, driverOnboarding.uploadDocuments);
+router.delete('/drivers/:id/documents', can('drivers.onboard'), driverOnboarding.removeDocument);
 router.get('/drivers/:id', can('people.view'), drivers.detail);
 router.patch('/drivers/:id', can('people.edit'), drivers.update);
 router.get('/drivers/:id/reviews', can('people.view'), drivers.reviews);

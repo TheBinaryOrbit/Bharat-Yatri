@@ -1,8 +1,12 @@
+import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { UserPlus } from 'lucide-react';
+import { useAuth } from '../lib/auth.jsx';
 import { useApi, useUrlFilters, useUrlSort } from '../lib/hooks.js';
 import { fmtDate, fmtNumber, KYC_LABEL } from '../lib/format.js';
 import { Badge, Button, Card, DateRange, ErrorNote, ExportButton, PageHead, Pagination, Person, Select, Stars, Table, Toolbar } from '../components/ui/index.js';
 import { AccountStatus, SearchInput } from '../components/people/shared.jsx';
+import { AddDriver } from '../components/people/AddDriver.jsx';
 
 const EXPORT_COLUMNS = [
   { header: 'Driver ID', value: (r) => r._id },
@@ -24,6 +28,8 @@ const EXPORT_COLUMNS = [
 
 export default function Drivers() {
   const navigate = useNavigate();
+  const { can } = useAuth();
+  const [adding, setAdding] = useState(false);
   const [f, set, clear] = useUrlFilters({ page: '1', limit: '20' });
   const { data, error, loading } = useApi('/drivers', f);
   const { data: types } = useApi('/vehicle-types');
@@ -92,7 +98,21 @@ export default function Drivers() {
         eyebrow="People"
         title="Drivers"
         description="Every driver account, from first OTP to fully verified. Ratings come from rider reviews."
-        action={<ExportButton path="/drivers" params={f} columns={EXPORT_COLUMNS} filename="drivers" sheet="Drivers" />}
+        action={
+          <>
+            {can('drivers.onboard') && (
+              <Button onClick={() => setAdding(true)}>
+                <UserPlus size={14} /> Add driver
+              </Button>
+            )}
+            <ExportButton path="/drivers" params={f} columns={EXPORT_COLUMNS} filename="drivers" sheet="Drivers" />
+          </>
+        }
+      />
+      <AddDriver
+        open={adding}
+        onClose={() => setAdding(false)}
+        onCreated={(res) => navigate(`/drivers/${res.driver._id}`, { state: { onboard: true } })}
       />
       <Card>
         <Toolbar>

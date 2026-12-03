@@ -28,6 +28,10 @@ export const DRIVER_ACTIVITY = {
   'admin.kyc_completed': 'KYC marked complete by an admin',
   'admin.kyc_status': 'KYC status changed by an admin',
   'admin.profile_update': 'Profile edited by an admin',
+  'admin.created': 'Account created by an admin',
+  'admin.onboarding': 'Onboarding step saved by an admin',
+  'admin.documents': 'Documents uploaded by an admin',
+  'admin.document_removed': 'Document removed by an admin',
   'admin.blocked': 'Account blocked by an admin',
   'admin.unblocked': 'Account unblocked by an admin',
 };
@@ -45,4 +49,5 @@ export const UPLOAD_LABELS = {
   rcBackImage: 'RC back',
   aadhaarFrontImage: 'Aadhaar front',
   aadhaarBackImage: 'Aadhaar back',
+  otherDocument: 'Other document',
 };
