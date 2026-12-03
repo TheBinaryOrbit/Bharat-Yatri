@@ -25,7 +25,7 @@ OTP verify ──► onboarding (personal → licence → vehicle) ──► Hom
    - `userStatus: 404` → onboarding not finished → onboarding screens, resume at `onboarding.nextStep`
    - `userStatus: 200` → onboarding finished → Home
 2. On Home, show the KYC card until `kyc.isVerified` is `true`.
-3. A driver cannot go online until KYC is verified (the socket `driver:online` refuses).
+3. A driver can go online while KYC is not started or pending review; only a rejected KYC makes the socket `driver:online` refuse.
 
 ---
 

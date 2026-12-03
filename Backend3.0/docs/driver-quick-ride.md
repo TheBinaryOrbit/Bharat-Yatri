@@ -21,7 +21,7 @@ Related: [Driver Login & Onboarding](./driver-auth-onboarding.md) ·
    ▼
 [Home screen]
    │  socket.connect({ auth: { token } })
-   │  emit driver:online  { latitude, longitude }      ← requires KYC + a vehicle
+   │  emit driver:online  { latitude, longitude }      ← requires a vehicle; KYC must not be rejected
    │  emit driver:location every 5s                    ← keeps you discoverable
    ▼
 [Live ride cards]  ◄── on 'ride:request'      (a new ride nearby)

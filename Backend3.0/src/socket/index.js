@@ -13,6 +13,7 @@ import { DriverLocationService } from '../services/driverLocation.service.js';
 import { QuickRideService } from '../services/quickRide.service.js';
 import { OutstationRideService } from '../services/outstationRide.service.js';
 import { isValidCoordinate } from '../utils/geo.js';
+import { kycProgress } from '../utils/kycProgress.js';
 import { setIO } from './io.js';
 import { joinRideRoom } from './rideRoom.js';
 import {
@@ -116,9 +117,14 @@ const registerDriverHandlers = (io, socket) => {
         return ack?.({ ok: false, message: 'Invalid coordinates' });
       }
 
-      const driver = await Driver.findById(driverId).select('name isKycCompleted');
-      if (!driver?.isKycCompleted) {
-        return ack?.({ ok: false, message: 'Complete your KYC before going online' });
+      // KYC that is not started or still in review does not block going online; only a
+      // rejected KYC does. Legacy drivers without kycStatus fall back to isKycCompleted.
+      const driver = await Driver.findById(driverId).select('name isKycCompleted kycStatus');
+      if (!driver) {
+        return ack?.({ ok: false, message: 'Could not go online' });
+      }
+      if (kycProgress(driver).status === 'rejected') {
+        return ack?.({ ok: false, message: 'Your KYC was rejected. Resubmit your KYC before going online' });
       }
 
       const vehicle = await Vehicle.findOne({ driverId }).populate('vehicleTypeId');
