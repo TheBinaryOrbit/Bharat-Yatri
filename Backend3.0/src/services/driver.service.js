@@ -13,6 +13,10 @@ export class DriverService {
     return Driver.findOne({ phoneNumber });
   };
 
+  getDriverByDlNumber = async (dlNumber) => {
+    return Driver.findOne({ 'dlDetails.dlNumber': dlNumber }).select('_id');
+  };
+
   getDriverByKycFileId = async (adharFileId) => {
     return Driver.findOne({ 'kycDetails.adharFileId': adharFileId });
   };

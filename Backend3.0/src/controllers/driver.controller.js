@@ -258,6 +258,33 @@ export class DriverController {
     }
   };
 
+  // GET /api/v3/drivers/onboard/check?dlNumber=&vehicleNumber=  (protected — driver only)
+  // Whether a DL / vehicle number is already registered to another driver. Same rule as the
+  // unique indexes the save steps hit, so a number that passes here only fails on a race.
+  // Always 200: { errors: [{ field, message }] }, empty when everything is free.
+  checkOnboardingFields = async (req, res) => {
+    const driver = req.user;
+    const dlNumber = String(req.query.dlNumber ?? '').trim();
+    const vehicleNumber = String(req.query.vehicleNumber ?? '').trim().toUpperCase();
+    try {
+      const [dlOwner, vehicle] = await Promise.all([
+        dlNumber ? this.driverService.getDriverByDlNumber(dlNumber) : null,
+        vehicleNumber ? this.vehicleService.getVehicleByNumber(vehicleNumber) : null,
+      ]);
+      const errors = [];
+      if (dlOwner && !dlOwner._id.equals(driver._id)) {
+        errors.push({ field: 'dlNumber', message: 'DL number already exists' });
+      }
+      if (vehicle && !vehicle.driverId.equals(driver._id)) {
+        errors.push({ field: 'vehicleNumber', message: 'Vehicle number already exists' });
+      }
+      return res.status(200).json({ errors });
+    } catch (error) {
+      console.log(error);
+      return res.status(500).json({ error: 'Failed to check details', message: 'Internal server error' });
+    }
+  };
+
   // POST /api/v3/drivers/onboard/licence  (protected — driver only) — step 2 of 3
   // multipart/form-data: dlNumber, address (+ optional dlFrontImage, dlBackImage)
   // The licence photos are no longer asked for at sign-up; older app builds may still send them.
